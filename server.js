@@ -6,11 +6,9 @@ const cors = require('cors');
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-// Allow requests from your mobile APK & web dashboard
 app.use(cors());
 app.use(express.json());
 
-// Store runtime state & synced credentials safely in memory
 let systemState = {
   running: true,
   jitter: '±5-10 min',
@@ -25,7 +23,6 @@ let runtimeCreds = {
   googleRefreshToken: process.env.GOOGLE_REFRESH_TOKEN || ''
 };
 
-// Health-check route (Render.com & browser verification)
 app.get('/', (req, res) => {
   res.json({
     status: 'ONLINE',
@@ -36,20 +33,32 @@ app.get('/', (req, res) => {
   });
 });
 
-// Dashboard "Sync Cloud Worker & Kill-Switch" endpoint
 app.post('/api/system/sync', (req, res) => {
   try {
     const { running, jitter, contacts, credentials } = req.body || {};
 
     if (typeof running === 'boolean') systemState.running = running;
-    if (jitter) systemState.jitter = jitter;
-    if (contacts) systemState.contacts = contacts;
+    if (typeof jitter === 'string' && jitter.trim()) systemState.jitter = jitter.trim();
+    if (contacts && typeof contacts === 'object') {
+      systemState.contacts = {
+        mobile: typeof contacts.mobile === 'string' ? contacts.mobile : systemState.contacts.mobile,
+        gmail: typeof contacts.gmail === 'string' ? contacts.gmail : systemState.contacts.gmail
+      };
+    }
 
-    if (credentials) {
-      if (credentials.ytStreamKey) runtimeCreds.ytStreamKey = credentials.ytStreamKey;
-      if (credentials.youtubeApiKey) runtimeCreds.youtubeApiKey = credentials.youtubeApiKey;
-      if (credentials.googleClientId) runtimeCreds.googleClientId = credentials.googleClientId;
-      if (credentials.googleRefreshToken) runtimeCreds.googleRefreshToken = credentials.googleRefreshToken;
+    if (credentials && typeof credentials === 'object') {
+      if (typeof credentials.ytStreamKey === 'string' && credentials.ytStreamKey) {
+        runtimeCreds.ytStreamKey = credentials.ytStreamKey;
+      }
+      if (typeof credentials.youtubeApiKey === 'string' && credentials.youtubeApiKey) {
+        runtimeCreds.youtubeApiKey = credentials.youtubeApiKey;
+      }
+      if (typeof credentials.googleClientId === 'string' && credentials.googleClientId) {
+        runtimeCreds.googleClientId = credentials.googleClientId;
+      }
+      if (typeof credentials.googleRefreshToken === 'string' && credentials.googleRefreshToken) {
+        runtimeCreds.googleRefreshToken = credentials.googleRefreshToken;
+      }
     }
 
     systemState.lastSync = new Date().toISOString();
@@ -66,20 +75,16 @@ app.post('/api/system/sync', (req, res) => {
   }
 });
 
-// Daily WhatsApp / Gmail Test Report endpoint
 app.post('/api/report/test', (req, res) => {
   try {
     const { mobile, gmail, watchTimeHours, totalViews } = req.body || {};
-```javascript
-    console.log('[Daily Report] Mobile: ' + (mobile || '') + ' | Gmail: ' + (gmail || '') + ' | WatchTime: ' + (watchTimeHours || 0) + ' | Views: ' + (totalViews || 0));
-```
+    console.log('[Daily Report]', { mobile, gmail, watchTimeHours, totalViews });
     res.json({ ok: true, delivered: true, timestamp: new Date().toISOString() });
   } catch (err) {
     res.status(500).json({ ok: false, error: err.message });
   }
 });
 
-// Start server on Render/Cloud environment port
 app.listen(PORT, '0.0.0.0', () => {
   console.log(`AutoYT Cloud Worker listening on port ${PORT}`);
 });
