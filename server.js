@@ -70,7 +70,9 @@ app.post('/api/system/sync', (req, res) => {
 app.post('/api/report/test', (req, res) => {
   try {
     const { mobile, gmail, watchTimeHours, totalViews } = req.body || {};
-    console.log(`[Daily Report] Mobile: ${mobile} | Gmail: ${gmail} | WatchTime: ${watchTimeHours} | Views: ${totalViews}`);
+```javascript
+    console.log('[Daily Report] Mobile: ' + (mobile || '') + ' | Gmail: ' + (gmail || '') + ' | WatchTime: ' + (watchTimeHours || 0) + ' | Views: ' + (totalViews || 0));
+```
     res.json({ ok: true, delivered: true, timestamp: new Date().toISOString() });
   } catch (err) {
     res.status(500).json({ ok: false, error: err.message });
