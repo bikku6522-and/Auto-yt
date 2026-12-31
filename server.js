@@ -1,4 +1,4 @@
-```javascript
+
 require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
@@ -88,4 +88,4 @@ app.post('/api/report/test', (req, res) => {
 app.listen(PORT, '0.0.0.0', () => {
   console.log(`AutoYT Cloud Worker listening on port ${PORT}`);
 });
-```
+
